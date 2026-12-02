@@ -98,6 +98,15 @@ failed or disconnected; the reason is in the client's MCP log.
 | `<server>: cannot reach bConnect API at <url> (<cause>). Check BCONNECT_BASE_URL, credentials, and network.` | The startup call failed. The cause in brackets: 401, TLS, timeout, unreachable | See [Authentication Errors](#authentication-errors), [TLS Certificate Errors](#tls-certificate-errors) or [Network & Connection Errors](#network--connection-errors) |
 | `<server>: needs bMS <release>; this server uses <release in use>. None of its APIs exist in that release.` | A server whose APIs the bMS release doesn't have (compliance, universaldynamicgroups on 25R2) | Use it with a 26R1 bMS, or remove it from your config; see [Wrong bMS Release](#wrong-bms-release) |
 
+**The HTTP gateway** names its version first (from 26.2.1 on), and again on any line that stops
+the start: `[mcp-gateway] INFO bconnect-mcp-gateway starting version=<version> …`. If a message
+doesn't match the docs of the version you meant to run (e.g. a `BCONNECT_RELEASE` error that offers
+only 26R1 and 25R2, as 26.1.x said), an older image runs: with `image: …:latest`, Docker keeps
+the copy it downloaded first. Run `docker compose pull`, then `docker compose up -d`, and pin a
+version tag ([DOCKER.md → Get the image](DOCKER.md#get-the-image)). A gateway older than 26.2.1
+logs no version line; `docker image inspect <image> --format '{{index .Config.Labels "org.opencontainers.image.version"}}'`
+shows the image's version.
+
 The startup call goes to a light list route of the server's domain. Three cases to know:
 
 - **A key restricted to some areas:** a 403 on the startup call is a warning, not a stop (see

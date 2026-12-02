@@ -23,8 +23,23 @@ image (linux/amd64 + linux/arm64) — browse it on the
 [Packages page](https://github.com/orgs/baramundisoftware/packages?repo_name=bConnect-MCP):
 
 ```bash
-docker pull ghcr.io/baramundisoftware/bconnect-mcp-gateway:latest
-# or pin a version: …/bconnect-mcp-gateway:26.2.0
+docker pull ghcr.io/baramundisoftware/bconnect-mcp-gateway:26.2.0
+# or the newest release: …/bconnect-mcp-gateway:latest
+```
+
+**Pin a version in your compose file or `docker run`** (`…:26.2.0`), so an update happens when you
+change that line. `latest` moves with every release, but Docker keeps the copy it downloaded
+first under that name: `docker compose up` and `docker run` don't download it again, and a restart
+reuses the same image. A setup on `latest` therefore runs the release it was first started with
+until you run `docker compose pull` (or `docker pull`) and then `docker compose up -d`.
+
+Which version runs: the gateway names it in its first log line (from 26.2.1 on),
+`[mcp-gateway] INFO bconnect-mcp-gateway starting version=<version> node=<node version>`, on the
+"listening" line, and on every line that stops the start. For a local image, also before it runs:
+
+```bash
+docker image inspect ghcr.io/baramundisoftware/bconnect-mcp-gateway:latest \
+  --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
 ```
 
 Each published version is signed by this repository's release workflow. With the
