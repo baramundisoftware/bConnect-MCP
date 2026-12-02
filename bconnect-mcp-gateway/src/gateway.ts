@@ -41,6 +41,19 @@ import { resolveFileSecrets } from "./secrets.js";
 
 const log = createLogger();
 
+// The version first (#435), so every line after it, a refused setting included, comes
+// from a known version: with `image: …:latest`, Docker can keep an older image without
+// anything showing it (#434). The version is the package's, which the release-version
+// guard keeps equal to the release.
+const VERSION = COMBINED_INFO.version;
+log.info("bconnect-mcp-gateway starting", { version: VERSION, node: process.version });
+
+/** Stops the start: the reason, with the version also on this line (LOG_LEVEL=error hides the line above). */
+function refuse(message: string, fields: Record<string, unknown> = {}): never {
+  log.error(message, { ...fields, version: VERSION });
+  process.exit(1);
+}
+
 // Before any server runs: writes and secret reads stay off in the gateway, whatever
 // the environment or a .env file says (see gates.ts).
 const ignoredGates = closeGates();
@@ -65,16 +78,14 @@ try {
   trustProxySetting();
   combinedDomains(process.env.MCP_GATEWAY_COMBINED, domains);
 } catch (err) {
-  log.error((err as Error).message);
-  process.exit(1);
+  refuse((err as Error).message);
 }
 
 // Hydrate credential env vars from mounted secret files (*_FILE).
 try {
   resolveFileSecrets();
 } catch (err) {
-  log.error("cannot read a *_FILE secret referenced in the environment", { error: String(err) });
-  process.exit(1);
+  refuse("cannot read a *_FILE secret referenced in the environment", { error: String(err) });
 }
 
 // The service credential, checked as a stdio server checks its own (#330): without a
@@ -83,8 +94,7 @@ try {
 try {
   clientConfigFromEnv(process.env);
 } catch (err) {
-  log.error((err as Error).message);
-  process.exit(1);
+  refuse((err as Error).message);
 }
 
 const app = createApp();
@@ -98,13 +108,12 @@ const bind = process.env.MCP_GATEWAY_BIND ?? "127.0.0.1";
 // MCP_ALLOW_NO_AUTH=true.
 const isLoopbackBind = bind === "127.0.0.1" || bind === "::1" || bind === "localhost";
 if (!isLoopbackBind && process.env.MCP_ALLOW_NO_AUTH !== "true") {
-  log.error(
+  refuse(
     "Refusing to start: non-loopback bind without MCP_ALLOW_NO_AUTH=true. The gateway has no " +
       "built-in auth — front it with an authenticating reverse proxy and keep the gateway on " +
       "loopback, or set MCP_ALLOW_NO_AUTH=true to assert a proxy is in front.",
     { bind },
   );
-  process.exit(1);
 }
 
 // The bMS release (#159), detected once with the service credential after the bind check and
@@ -123,13 +132,12 @@ if (combined) {
     const tools = await combinedTools(combinedParts(combined), COMBINED_INFO);
     combinedToolCount = Object.values(tools).reduce((sum, names) => sum + names.length, 0);
   } catch (err) {
-    log.error(`MCP_GATEWAY_COMBINED: ${(err as Error).message}`);
-    process.exit(1);
+    refuse(`MCP_GATEWAY_COMBINED: ${(err as Error).message}`);
   }
 }
 
 app.listen(port, bind, () => {
-  log.info("listening", { url: `http://${bind}:${port}`, servers: domains.length });
+  log.info("listening", { url: `http://${bind}:${port}`, servers: domains.length, version: VERSION });
   log.info("domains", { domains: domains.join(",") });
   if (combined) {
     log.info("combined endpoint on (MCP_GATEWAY_COMBINED)", { path: COMBINED_PATH, domains: combined.join(","), tools: combinedToolCount });

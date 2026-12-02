@@ -4,13 +4,14 @@
  * gateway.ts runs at import: it closes the write and secret gates, checks
  * BCONNECT_RELEASE and MCP_GATEWAY_MAX_BODY, reads *_FILE secrets, refuses a
  * missing or insecure service credential (#330), detects the bMS release (#159),
- * refuses a non-loopback bind without MCP_ALLOW_NO_AUTH=true, then listens. Each test imports it afresh with
+ * refuses a non-loopback bind without MCP_ALLOW_NO_AUTH=true, then listens. Its first log
+ * line, and every refusal, names its version (#435). Each test imports it afresh with
  * createApp() replaced by a stub, so nothing listens; process.exit throws, so
  * a refused start stops the import where the real process would stop.
  */
 
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setupServer } from "msw/node";
@@ -232,6 +233,62 @@ describe("gateway entry point: refuses to start without a usable service credent
       `MCP_GATEWAY_MAX_BODY=${JSON.stringify(value)} isn't valid. ` +
         "Use a whole number of bytes, kb or mb (for example 512kb or 2mb), from 1kb to 100mb.",
     );
+  });
+});
+
+/** The gateway's version, as its package.json says; the release-version guard ties it to the release. */
+const PACKAGE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
+describe("gateway entry point: its version in the log (#435)", () => {
+  beforeEach(() => {
+    withService();
+    vi.stubEnv("BCONNECT_SKIP_CONNECTIVITY_CHECK", "true");
+  });
+
+  it("names its version and Node.js's in the first line, and again when it listens", async () => {
+    vi.stubEnv("ALLOW_WRITE_OPERATIONS", "true"); // the gates warning comes after it, too
+    await start();
+    const msgs = logged();
+    expect(msgs[0]).toMatchObject({ level: "info", msg: "bconnect-mcp-gateway starting", version: PACKAGE_VERSION, node: process.version });
+    expect(msgs[0].version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(msgs.find((m) => m.msg === "listening")?.version).toBe(PACKAGE_VERSION);
+  });
+
+  it("text format: the version is on the first line", async () => {
+    vi.stubEnv("LOG_FORMAT", "text");
+    await start();
+    expect(lines[0]).toBe(`[mcp-gateway] INFO bconnect-mcp-gateway starting version=${PACKAGE_VERSION} node=${process.version}\n`);
+  });
+
+  it("a refused setting follows the version line: invalid BCONNECT_RELEASE, exit 1 (#434)", async () => {
+    vi.stubEnv("BCONNECT_RELEASE", "26R3");
+    await expect(start()).rejects.toThrow(Exit);
+    expect(process.exit).toHaveBeenCalledWith(1);
+    expect(logged().map((m) => [m.level, m.msg, m.version])).toEqual([
+      ["info", "bconnect-mcp-gateway starting", PACKAGE_VERSION],
+      ["error", expect.stringMatching(/^BCONNECT_RELEASE "26R3" isn't valid/), PACKAGE_VERSION],
+    ]);
+  });
+
+  it("with LOG_LEVEL=error the refusal still names the version", async () => {
+    vi.stubEnv("LOG_LEVEL", "error");
+    vi.stubEnv("BCONNECT_RELEASE", "26R3");
+    await expect(start()).rejects.toThrow(Exit);
+    expect(logged()).toEqual([expect.objectContaining({ level: "error", version: PACKAGE_VERSION })]);
+  });
+
+  it.each([
+    ["a *_FILE secret it can't read", () => { vi.stubEnv("BCONNECT_API_KEY", undefined); vi.stubEnv("BCONNECT_API_KEY_FILE", "/nonexistent/435"); }],
+    ["a missing base URL", () => { vi.stubEnv("BCONNECT_BASE_URL", undefined); }],
+    ["a non-loopback bind without MCP_ALLOW_NO_AUTH", () => { vi.stubEnv("MCP_GATEWAY_BIND", "0.0.0.0"); }],
+    ["an invalid MCP_GATEWAY_COMBINED", () => { vi.stubEnv("MCP_GATEWAY_COMBINED", "nodomain"); }],
+  ])("every refusal names the version: %s", async (_name, setUp) => {
+    setUp();
+    await expect(start()).rejects.toThrow(Exit);
+    expect(process.exit).toHaveBeenCalledWith(1);
+    const errors = logged().filter((m) => m.level === "error");
+    expect(errors).toHaveLength(1);
+    expect(errors[0].version).toBe(PACKAGE_VERSION);
   });
 });
 

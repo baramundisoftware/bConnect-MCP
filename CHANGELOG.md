@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The gateway logs its version** (#435): its first line is
+  `bconnect-mcp-gateway starting version=<version> node=<Node.js version>`, before any setting is
+  checked, and the "listening" line and every line that stops the start carry `version` too (also
+  with `LOG_LEVEL=error`). With `image: …:latest`, Docker can keep an older image unnoticed (#434);
+  the log now says which version runs. docs/DOCKER.md recommends a pinned version tag and says why
+  `latest` goes stale; docs/TROUBLESHOOTING.md says how to tell.
 - **`@baramundi/bconnect-mcp` 26.2.0 is on npm** (#297), published from the npm workflow for the
   tag `v26.2.0` on 2026-11-26, with provenance. npm set `latest` as well as `next` to 26.2.0, as
   it does for a package's first version; the docs said a tagless install wouldn't pick it up and
