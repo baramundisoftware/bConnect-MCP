@@ -64,11 +64,11 @@
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "dotenv": "^16.4.0"
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-arm64-gnu": "^4.69.0"
+    "@rollup/rollup-linux-arm64-gnu": "^4.70.0"
   },
   "devDependencies": {
     "@bconnect/mcp-core": "*",
