@@ -19,6 +19,24 @@ to include.
 
 Contributions are licensed under the repository's [MIT License](LICENSE).
 
+## Labels
+
+What each label means is in its description on the
+[labels page](https://github.com/baramundisoftware/bConnect-MCP/labels). This section only
+lists the rules a one-line description can't carry.
+
+- **Set automatically:** the issue templates add `bug` or `enhancement`; Dependabot adds
+  `dependencies` and `npm` (`.github/dependabot.yml`). Nobody needs to set these by hand.
+- **`upstream` and `bconnect-api`:** `upstream` says the issue is blocked outside this
+  repository. Add `bconnect-api` as well when the blocker is a new or changed bConnect route in
+  the bMS product.
+- **`breaking-change`:** the change needs a CHANGELOG entry under "Upgrading from …".
+- **`deferred`:** the issue is tracked but has no milestone on purpose.
+- **`security`:** marks issues that touch secrets, access rights, the supply chain or what
+  the model sees. It is not for vulnerabilities; those are reported privately (rule 4 above).
+- **Closing without a change:** use `duplicate`, `invalid` or `wontfix`, with a comment that
+  links the other issue or gives the reason.
+
 ## Build and test
 
 Node.js 22.23.4 or later on 22, or 24.22.1 or later on 24 (CI tests 22.23.4 and the latest 24). On Windows, make Git Bash npm's script shell
