@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   docs/CONFIGURATION.md.
 
 ### Changed
+- **Stricter tool names** (#449): a merged tool's route key, such as
+  `delete_endpoint[type=WindowsEndpoint]`, is the server's own and is no longer accepted as a tool
+  name: it gets `Unknown tool` (MethodNotFound) before anything runs, as any name a server doesn't
+  list. Endpoints and universaldynamicgroups decide the write gate on the route that runs. Call
+  the merged tool with its selector argument (`delete_endpoint` with `type`), as listed.
 - **The gateway logs its version** (#435): its first line is
   `bconnect-mcp-gateway starting version=<version> node=<Node.js version>`, before any setting is
   checked, and the "listening" line and every line that stops the start carry `version` too (also
