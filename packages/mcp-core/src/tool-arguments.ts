@@ -111,8 +111,9 @@ export interface DeclaredArgumentsOnly<Result> {
   /** The tool list, each input schema with `additionalProperties: false`. */
   list: () => Promise<Result>;
   /**
-   * Throws InvalidParams when `args` holds an argument the tool's schema doesn't declare,
-   * or a string longer than its property's `maxLength` (#358).
+   * Throws MethodNotFound for a name the server's tool list doesn't have (#449), and
+   * InvalidParams when `args` holds an argument the tool's schema doesn't declare, or a
+   * string longer than its property's `maxLength` (#358).
    */
   refuseUndeclared: (name: string, args: Record<string, unknown> | undefined) => Promise<void>;
 }
@@ -123,7 +124,13 @@ export interface DeclaredArgumentsOnly<Result> {
  * Wraps a server's list-tools function. `list` advertises closed input
  * schemas; `refuseUndeclared` checks a call against the same list, so no tool
  * needs its own list of names. It also refuses a string longer than the
- * `maxLength` its property declares (#358). An unknown tool name is left to the server.
+ * `maxLength` its property declares (#358).
+ *
+ * The list is the server's whole catalog, before the selected release and the
+ * write gate narrow what tools/list shows: a name it doesn't have is unknown
+ * (`Unknown tool: <name>`, MethodNotFound, as the combined server expects), and
+ * nothing else runs for it (#449). A tool of another release or a write tool
+ * with writes off is in the catalog and gets its own refusal.
  */
 export function declaredArgumentsOnly<Result extends { tools: object[] }>(
   listTools: () => Result | Promise<Result>,
@@ -139,7 +146,11 @@ export function declaredArgumentsOnly<Result extends { tools: object[] }>(
       };
     },
     refuseUndeclared: async (name, args) => {
-      const tool = (await listTools()).tools.filter(isDeclaredTool).find((t) => t.name === name);
+      const listed = (await listTools()).tools.find((t) => "name" in t && t.name === name);
+      if (listed === undefined) {
+        throw protocolError(ErrorCode.MethodNotFound, `Unknown tool: ${name}`);
+      }
+      const tool = isDeclaredTool(listed) ? listed : undefined;
       if (!tool || !args) {
         return;
       }

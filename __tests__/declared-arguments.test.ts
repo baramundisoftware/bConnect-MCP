@@ -57,8 +57,17 @@ describe('refuseUndeclared', () => {
     expect(await refusal('open', { b: 1 })).toBeInstanceOf(McpError);
   });
 
-  it('leaves an unknown tool name to the server', async () => {
-    expect(await refusal('no_such_tool', { x: 1 })).toBeUndefined();
+  it('refuses a name the list does not have as an unknown tool, with or without arguments (#449)', async () => {
+    for (const [name, args] of [['no_such_tool', { x: 1 }], ['no_such_tool', undefined], ['list_things[type=Red]', { groupId: 'g' }], ['constructor', undefined]] as const) {
+      const e = await refusal(name, args);
+      expect(e?.code, name).toBe(ErrorCode.MethodNotFound);
+      expect(e?.message, name).toContain(`Unknown tool: ${name}`);
+    }
+  });
+
+  it('knows a listed tool without an input schema, and leaves its arguments alone', async () => {
+    const bare = declaredArgumentsOnly(async () => ({ tools: [{ name: 'bare', description: 'd' }] }));
+    await expect(bare.refuseUndeclared('bare', { x: 1 })).resolves.toBeUndefined();
   });
 
   it('does not treat Object.prototype names as declared', async () => {
