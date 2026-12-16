@@ -261,11 +261,21 @@ function checkVariant(table: ToolVariantTable, releases: ToolReleaseTable, argum
   }
 }
 
+/** The tool of a route: `delete_endpoint[type=WindowsEndpoint]` → `delete_endpoint`; a plain tool name is its own. */
+export function toolOfRoute(route: string): string {
+  const open = route.indexOf("[");
+  return open < 0 ? route : route.slice(0, open);
+}
+
 /**
  * Wraps a server's CallTool handler: a call to a merged tool is checked against
  * its variants for the selected release before the handler runs, so nothing is
  * sent for a value the release lacks, an unsupported combination, or an argument
  * only another variant takes. Calls to other tools pass unchanged.
+ *
+ * A route key is the server's own, chosen from a tool and its arguments: as a
+ * tool name it is unknown (MethodNotFound, as from the dispatch), before
+ * anything else runs (#449).
  */
 export function withToolVariants<Request extends { params: { name: string; arguments?: Record<string, unknown> } }, Rest extends unknown[], Result>(
   table: ToolVariantTable,
@@ -275,6 +285,9 @@ export function withToolVariants<Request extends { params: { name: string; argum
 ): (request: Request, ...rest: Rest) => Promise<Result> {
   return async (request, ...rest) => {
     const { name, arguments: args } = request.params;
+    if (toolOfRoute(name) !== name) {
+      throw protocolError(ErrorCode.MethodNotFound, `Unknown tool: ${name}`);
+    }
     if (Object.hasOwn(table, name)) {
       checkVariant(table, releases, argumentsOf, name, args ?? {});
     }

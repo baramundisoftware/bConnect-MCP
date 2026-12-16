@@ -13,7 +13,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 type Props = Record<string, Schema>;
 import type { Schema } from './lib/spec.js';
 import {
-  describeVariant, describeVariants, refuseReplacedTool, variantKey, variantSelect, withToolVariants, withUnverifiedWriteMarker, withVariantSelectors,
+  describeVariant, describeVariants, refuseReplacedTool, toolOfRoute, variantKey, variantSelect, withToolVariants, withUnverifiedWriteMarker, withVariantSelectors,
   UNVERIFIED_WRITE_NOTE, type ReplacedToolTable, type ToolReleaseTable, type ToolVariantTable,
 } from '@bconnect/mcp-core';
 
@@ -71,6 +71,14 @@ describe('variantKey', () => {
     expect(variantKey(VARIANTS, 'list_members', { kind: 'Static', member: 'Red' })).toBe('list_members[kind=Static,member=Red]');
     expect(variantKey(VARIANTS, 'list_members', { kind: 'Dynamic', member: 'Red' })).toBeUndefined();
     expect(variantKey(VARIANTS, 'other_tool', { type: 'Red' })).toBeUndefined();
+  });
+});
+
+describe('toolOfRoute', () => {
+  it('is the tool of a route key, and a plain tool name itself', () => {
+    expect(toolOfRoute('list_things[type=Red]')).toBe('list_things');
+    expect(toolOfRoute('list_members[kind=Static,member=]')).toBe('list_members');
+    expect(toolOfRoute('plain')).toBe('plain');
   });
 });
 
@@ -137,6 +145,16 @@ describe('withToolVariants', () => {
     const e = await refusal(() => handler(call('list_things', { type: 'Blue' })));
     expect(e.code).toBe(ErrorCode.InvalidParams);
     expect(e.message).toContain('list_things with type "Blue" is only available in bMS 25R2; this server uses 26R1 (from BCONNECT_RELEASE).');
+    expect(seen).toEqual([]);
+  });
+
+  it('refuses a route key as a tool name, before the handler runs (#449)', async () => {
+    process.env.BCONNECT_RELEASE = '25R2';
+    for (const key of ['list_things[type=Red]', 'list_members[kind=Static,member=]', 'plain[x=1]']) {
+      const e = await refusal(() => handler(call(key, { type: 'Red' })));
+      expect(e.code).toBe(ErrorCode.MethodNotFound);
+      expect(e.message).toContain(`Unknown tool: ${key}`);
+    }
     expect(seen).toEqual([]);
   });
 

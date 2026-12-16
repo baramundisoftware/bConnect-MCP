@@ -17,7 +17,7 @@ import {
   ErrorCode
 } from "@modelcontextprotocol/sdk/types.js";
 import { BConnectClient } from "./bconnect-client.js";
-import { validateOrThrow, toolErrorResult, lazyClient, withUnverifiedWriteMarker, type JsonPatchOperation, pickArguments, declaredArgumentsOnly, queryParameters, findQueryEntry, withQueryProperties, withCountOnly, serverClients, runServer, withToolAnnotations, withWriteToolsHidden, toolJsonResult, selectedRelease, withReleaseTools, refuseUnavailableTool, withVariantSelectors, withToolVariants, variantKey, refuseReplacedTool, protocolError, type Release } from "@bconnect/mcp-core";
+import { validateOrThrow, toolErrorResult, lazyClient, withUnverifiedWriteMarker, type JsonPatchOperation, pickArguments, declaredArgumentsOnly, queryParameters, findQueryEntry, withQueryProperties, withCountOnly, serverClients, runServer, withToolAnnotations, withWriteToolsHidden, toolJsonResult, selectedRelease, withReleaseTools, refuseUnavailableTool, withVariantSelectors, withToolVariants, variantKey, toolOfRoute, refuseReplacedTool, protocolError, type Release } from "@bconnect/mcp-core";
 import { QUERY_PARAMETERS } from "./query-params.js";
 import { TOOL_RELEASES } from "./tool-releases.js";
 import { TOOL_METHODS } from "./tool-methods.js";
@@ -402,7 +402,8 @@ export function createServer(credentials?: BConnectCredentials): { server: Serve
     // Validate arguments first — pure, no side effects, fails fast on bad input.
     validateToolArguments(route, args);
     // ── Write-operation gate (REQ-SRV-012) ───────────────────────────────────
-    if (WRITE_TOOLS.has(name) && process.env.ALLOW_WRITE_OPERATIONS !== "true") {
+    // Decided on the route that runs, not on the name the caller sent (#449).
+    if (WRITE_TOOLS.has(toolOfRoute(route)) && process.env.ALLOW_WRITE_OPERATIONS !== "true") {
       return {
         content: [{
           type: "text" as const,
