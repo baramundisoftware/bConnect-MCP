@@ -41,7 +41,7 @@
     "@rollup/rollup-linux-arm64-gnu": "^4.70.2"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^4.1.12",
     "msw": "^2.11.6",
     "openapi-typescript": "^7.0.0",
