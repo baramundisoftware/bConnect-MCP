@@ -204,7 +204,8 @@ so until the gateway has its own authentication.
 
 **Default:** off. `true` enables the tools that create, change or delete data, or start actions
 (create, update, delete, start, assign, …). Off, they are left out of the tool list, which keeps
-their descriptions out of the model's context, and refused when called by name.
+their descriptions out of the model's context, and refused when called by name. The shared HTTP
+client refuses every request but GET, HEAD and OPTIONS as well, so no write goes out while it is off.
 
 With it on, the assistant can create, change, start, assign and delete many bMS objects, within
 what bConnect exposes and what the service account is allowed to do. It can't author what bConnect

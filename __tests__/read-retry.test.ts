@@ -18,6 +18,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { BConnectClientBase, type BConnectConfig } from '../packages/mcp-core/src/bconnect-client-base.js';
 import { retryDelayMs, shouldRetryRead } from '../packages/mcp-core/src/read-retry.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 type Raw = { client: { request: (c: { method: string; url: string; noRetry?: boolean }) => Promise<unknown> } };
 const outcome = (p: Promise<unknown>): Promise<Error | null> => p.then(() => null, (e: Error) => e);

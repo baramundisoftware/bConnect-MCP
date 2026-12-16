@@ -96,6 +96,7 @@ import { RateLimiter, RateLimitError } from "./rate-limiter.js";
 import { AuditLogger, AuditLevel, AuditLogEntry } from "./audit-logger.js";
 import { ResponseCache } from "./response-cache.js";
 import { assertSecretRouteAllowed, SecretRouteBlockedError } from "./secret-routes.js";
+import { assertWriteAllowed, isWriteMethod, WriteOperationsBlockedError } from "./write-gate.js";
 import { assertCanonicalRequestPath, RequestPathRefusedError } from "./request-path.js";
 
 export interface BConnectConfig {
@@ -186,11 +187,6 @@ function redirectOrigin(error: AxiosError): string {
   } catch {
     return "an unknown address";
   }
-}
-
-/** A method that changes data: anything but GET, HEAD and OPTIONS (#254). */
-export function isWriteMethod(method: string | undefined): boolean {
-  return !["GET", "HEAD", "OPTIONS"].includes((method ?? "GET").toUpperCase());
 }
 
 /** The error for a write whose outcome the client can't know (REQ-XC-003 AC 6, #254). */
@@ -574,10 +570,25 @@ export class BConnectClientBase {
       },
       (error) => Promise.reject(error)
     );
+    // Write gate (REQ-SRV-012, #449). Registered after the secret-route gate, so
+    // it runs first: while writes are off, nothing but GET, HEAD and OPTIONS is
+    // sent, whatever tool sent it.
+    this.client.interceptors.request.use(
+      (requestConfig: InternalAxiosRequestConfig) => {
+        try {
+          assertWriteAllowed(requestConfig.method ?? "GET", requestConfig.url ?? "");
+        } catch (error) {
+          this.auditRefusal(requestConfig, error);
+          throw error;
+        }
+        return requestConfig;
+      },
+      (error) => Promise.reject(error)
+    );
   }
 
   /**
-   * Record a request refused before sending (secret route, non-canonical path).
+   * Record a request refused before sending (write gate, secret route, non-canonical path).
    * These refusals happen before the audit step that records sent requests.
    */
   private auditRefusal(requestConfig: InternalAxiosRequestConfig, error: unknown): void {
@@ -609,9 +620,9 @@ export class BConnectClientBase {
    * Handle API errors with meaningful messages
    */
   private handleError(error: AxiosError | RateLimitError | Error): Promise<never> {
-    // The secret-route and request-path refusals are already written for the
-    // operator; pass them on as is.
-    if (error instanceof SecretRouteBlockedError || error instanceof RequestPathRefusedError) {
+    // The write-gate, secret-route and request-path refusals are already written
+    // for the operator; pass them on as is.
+    if (error instanceof SecretRouteBlockedError || error instanceof RequestPathRefusedError || error instanceof WriteOperationsBlockedError) {
       throw error;
     }
     // A retry (read-retry.ts) sends the request through this whole chain again,

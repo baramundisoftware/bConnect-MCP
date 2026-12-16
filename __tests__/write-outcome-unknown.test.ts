@@ -14,6 +14,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { BConnectClientBase } from '../packages/mcp-core/src/bconnect-client-base.js';
 import { toolErrorResult } from '../packages/mcp-core/src/tool-errors.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 type Mode = 'hang' | 'close' | 'garbled' | 'truncated' | 502 | 503 | 504 | 500 | 404;
 let mode: Mode = 404;

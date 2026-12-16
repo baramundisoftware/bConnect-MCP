@@ -18,6 +18,10 @@ import { BConnectClientBase, type BConnectConfig } from '../packages/mcp-core/sr
 import { ResponseCache } from '../packages/mcp-core/src/response-cache.js';
 import { loadEnvOnce, serverClients, startServer, type ClientOptions } from '../packages/mcp-core/src/server-runtime.js';
 import { forgetDetectedRelease, selectedRelease } from '../packages/mcp-core/src/release.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 const BASE_URL = 'http://bms.runtime.test/bconnect';
 const ENV = {

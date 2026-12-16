@@ -16,6 +16,10 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { BConnectClientBase, type BConnectConfig } from '../packages/mcp-core/src/bconnect-client-base.js';
 import { clientConfigFromEnv } from '../packages/mcp-core/src/client-config.js';
 import { toolErrorResult as coreToolErrorResult, type ToolErrorResult } from '../packages/mcp-core/src/tool-errors.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 type ToolResult = ToolErrorResult;
 const toolErrorResult = (error: unknown, release: '25R2' | '26R1' = '26R1'): ToolResult => coreToolErrorResult(error, release);

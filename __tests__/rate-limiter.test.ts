@@ -10,6 +10,10 @@ import { setupServer } from 'msw/node';
 import { BConnectClientBase } from '../packages/mcp-core/src/bconnect-client-base.js';
 import { RateLimiter, RateLimitError } from '../packages/mcp-core/src/rate-limiter.js';
 import { serverClients } from '../packages/mcp-core/src/server-runtime.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 describe('RateLimiter: window edges', () => {
   beforeAll(() => { vi.useFakeTimers({ now: 0 }); });
