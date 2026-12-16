@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name: it gets `Unknown tool` (MethodNotFound) before anything runs, as any name a server doesn't
   list. Endpoints and universaldynamicgroups decide the write gate on the route that runs. Call
   the merged tool with its selector argument (`delete_endpoint` with `type`), as listed.
+- **Write gate in the shared client** (#449): while `ALLOW_WRITE_OPERATIONS` is not `true`, the
+  shared HTTP client sends nothing but GET, HEAD and OPTIONS, whatever tool sent the request, and
+  records each refused request as a security audit entry. The servers' gate by tool name stays the
+  first layer. The READMEs of activedirectory, compliance and groups list `ALLOW_WRITE_OPERATIONS`,
+  which their client now reads (no effect there: they have no write tool).
 - **The gateway logs its version** (#435): its first line is
   `bconnect-mcp-gateway starting version=<version> node=<Node.js version>`, before any setting is
   checked, and the "listening" line and every line that stops the start carry `version` too (also

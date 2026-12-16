@@ -12,6 +12,10 @@ import { fileURLToPath } from 'node:url';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { BConnectClientBase } from '../packages/mcp-core/src/bconnect-client-base.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ID = '00000000-0000-4000-8000-000000000001';

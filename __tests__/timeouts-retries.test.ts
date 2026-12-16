@@ -19,6 +19,10 @@ import { BConnectClientBase, type BConnectConfig } from '../packages/mcp-core/sr
 import { BConnectApiError, BConnectConnectionError } from '../packages/mcp-core/src/api-errors.js';
 import type { AuditLogEntry } from '../packages/mcp-core/src/audit-logger.js';
 import { ClientConfigError, clientConfigFromEnv } from '../packages/mcp-core/src/client-config.js';
+import { withWritesOn } from './lib/writes-on.js';
+
+// Sends writes through the client to check something else; its write gate is tested in write-gate.test.ts.
+withWritesOn();
 
 const HOST = 'bms.timeouts.test';
 const BASE = `https://${HOST}/bconnect`;

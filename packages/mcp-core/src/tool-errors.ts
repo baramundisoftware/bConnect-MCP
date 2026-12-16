@@ -15,7 +15,7 @@
 import { STATUS_CODES } from "node:http";
 import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import { BConnectApiError, BConnectRedirectError } from "./api-errors.js";
-import { isWriteMethod } from "./bconnect-client-base.js";
+import { isWriteMethod } from "./write-gate.js";
 import { DOCUMENTED_ROUTES, ERROR_MEANINGS, type DocumentedRoute } from "./error-meanings.js";
 
 export interface ToolErrorResult {
