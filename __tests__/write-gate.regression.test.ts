@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ErrorCode } from '@modelcontextprotocol/sdk/types.js';
 import { GIVEN, type ToolVariantTable } from '@bconnect/mcp-core';
-import { connect, createRecorder, guardEnv, ID, requiredArguments } from './lib/exerciser.js';
+import { connect, createRecorder, guardEnv, ID, requiredArguments, SERVERS } from './lib/exerciser.js';
 import { TOOL_VARIANTS as ENDPOINT_VARIANTS } from '../bconnect-endpoints-mcp/src/tool-variants.js';
 import { TOOL_VARIANTS as GROUP_VARIANTS } from '../bconnect-groups-mcp/src/tool-variants.js';
 import { TOOL_VARIANTS as UDG_VARIANTS } from '../bconnect-universaldynamicgroups-mcp/src/tool-variants.js';
@@ -99,5 +99,34 @@ describe.each(ROUTE_KEYS)('%s route keys as tool names', (server, table) => {
         await conn.close();
       }
     });
+  });
+});
+
+/**
+ * A name a server doesn't have in its catalog is unknown: refused with MethodNotFound
+ * before validation, gates or dispatch, and nothing is sent, with writes off and on
+ * (#449). Among the names: another server's write tool and an inherited property name.
+ */
+const UNKNOWN_TOOLS = ['zz_guard_unknown_tool', 'delete_endpoint_now', 'constructor', 'withdraw_kiosk_release', 'delete_endpoint'];
+
+describe.each(SERVERS)('%s: names it does not have', (server) => {
+  it.each([false, true])('are refused as unknown tools with writes %s, and send nothing', async (writes) => {
+    // Listed with writes on, so a name the server has is not a test case; the gates are read per call.
+    Object.assign(process.env, guardEnv('26R2', { writes: true, secretRead: false }));
+    const conn = await connect(server);
+    const own = new Set(conn.tools.map((t) => t.name));
+    Object.assign(process.env, guardEnv('26R2', { writes, secretRead: false }));
+    try {
+      for (const name of UNKNOWN_TOOLS.filter((n) => !own.has(n))) {
+        recorder.take();
+        const result = await conn.call(name, { id: ID });
+        const sent = recorder.take();
+        expect(sent.map((r) => `${r.method} ${r.path}`), name).toEqual([]);
+        expect(result.code, name).toBe(ErrorCode.MethodNotFound);
+        expect(result.text, name).toContain(`Unknown tool: ${name}`);
+      }
+    } finally {
+      await conn.close();
+    }
   });
 });

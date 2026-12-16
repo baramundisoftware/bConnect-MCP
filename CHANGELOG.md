@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   records each refused request as a security audit entry. The servers' gate by tool name stays the
   first layer. The READMEs of activedirectory, compliance and groups list `ALLOW_WRITE_OPERATIONS`,
   which their client now reads (no effect there: they have no write tool).
+- **Unknown tool names refused first** (#449): a name that is not in a server's tool catalog gets
+  `Unknown tool` (MethodNotFound) from the core's declared-arguments check, before validation,
+  gates or dispatch, in every server. The answer is the same as before; it no longer depends on
+  each server's dispatch.
 - **The gateway logs its version** (#435): its first line is
   `bconnect-mcp-gateway starting version=<version> node=<Node.js version>`, before any setting is
   checked, and the "listening" line and every line that stops the start carry `version` too (also

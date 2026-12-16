@@ -124,7 +124,7 @@ export function createServer(credentials?: BConnectCredentials): { server: Serve
       //   validateOrThrow(args, DomainRules.exampleListDomain()); return;
       // case "get_DOMAIN":
       //   validateOrThrow(args, DomainRules.exampleGetDomain()); return;
-      // Unknown tool names are not validated here; dispatch handles MethodNotFound.
+      // Unknown tool names never get here: refuseUndeclared refuses them first (#449).
     }
   }
 
@@ -132,7 +132,8 @@ export function createServer(credentials?: BConnectCredentials): { server: Serve
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
-    // Refuse arguments the tool doesn't declare, before anything else (REQ-SRV-022).
+    // Refuse a name the catalog doesn't have (#449) and arguments the tool doesn't declare,
+    // before anything else (REQ-SRV-022).
     await toolCatalog.refuseUndeclared(name, args);
 
     // 1. Validate arguments first — pure, no side effects, fails fast on bad input.
