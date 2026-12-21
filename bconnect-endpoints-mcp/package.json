@@ -38,7 +38,7 @@
     "axios": "^1.22.0"
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-arm64-gnu": "^4.70.2"
+    "@rollup/rollup-linux-arm64-gnu": "^5.0.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
