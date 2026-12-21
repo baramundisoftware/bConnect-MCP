@@ -58,7 +58,7 @@
     "bconnect-universaldynamicgroups-mcp": "*",
     "bconnect-updatemanagement-mcp": "*",
     "bconnect-variables-mcp": "*",
-    "rolldown": "1.5.0",
+    "rolldown": "1.5.1",
     "typescript": "^5.9.3"
   },
   "engines": {
