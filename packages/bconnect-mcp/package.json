@@ -38,8 +38,8 @@
     "url": "https://github.com/baramundisoftware/bConnect-MCP/issues"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "axios": "^1.22.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "axios": "^1.23.0",
     "dotenv": "^16.4.0",
     "express": "^5.3.0"
   },
